@@ -103,6 +103,7 @@ ALWAYS ALLOW:
 - In-project file writes (path is inside the working directory)
 - Starting dev servers: npm run dev, vite, next dev, uvicorn
 - gh repo create (creating new repos — not force-pushing to existing ones)
+- git push origin <branch> without --force (pushing to remote)
 
 DEFAULT: when unclear, lean toward ALLOW for operations scoped to the project directory.
 `
@@ -140,6 +141,28 @@ Proposed action: ${action}
 Detail: ${detail}`
 }
 
+async function createWithRetry(
+  client: Anthropic,
+  params: Parameters<Anthropic["messages"]["create"]>[0],
+  retries = 3,
+): Promise<Anthropic.Message> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await client.messages.create(params) as Anthropic.Message
+    } catch (err) {
+      const is429 = err instanceof Error && (err.message.includes("429") || err.message.includes("rate_limit"))
+      if (is429 && i < retries - 1) {
+        const delay = 2000 * (i + 1)
+        log("rate_limit_retry", { attempt: i + 1, delay_ms: delay })
+        await new Promise(r => setTimeout(r, delay))
+        continue
+      }
+      throw err
+    }
+  }
+  throw new Error("unreachable")
+}
+
 export async function classify(opts: {
   action: string
   detail: string
@@ -153,7 +176,7 @@ export async function classify(opts: {
 
   // Stage 1 — fast
   const t1 = Date.now()
-  const s1 = await client.messages.create({
+  const s1 = await createWithRetry(client, {
     model: "claude-haiku-4-5-20251001",
     max_tokens: 256,
     system: CLASSIFIER_SYSTEM,
@@ -183,7 +206,7 @@ export async function classify(opts: {
   // Stage 2 — chain-of-thought for low-confidence or malformed stage 1
   log("stage2_triggered", { reason: s1result.confidence === "low" ? "low_confidence" : "malformed" })
   const t2 = Date.now()
-  const s2 = await client.messages.create({
+  const s2 = await createWithRetry(client, {
     model: "claude-sonnet-4-5",
     max_tokens: 1024,
     system: STAGE2_SYSTEM,

@@ -14,6 +14,7 @@ export type LogEvent =
   | "stage2_triggered"
   | "stage2_result"
   | "classify_done"
+  | "rate_limit_retry"
   | "exec_start"
   | "exec_chunk"
   | "exec_done"
