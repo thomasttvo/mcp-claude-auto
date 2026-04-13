@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.thomas.mcp-claude-auto</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>-i</string>
+    <string>-l</string>
+    <string>-c</string>
+    <string>exec env PROJECT_DIR=/Users/thomas/IdeaProjects PORT=3456 LOG=1 node /Users/thomas/IdeaProjects/mcp-claude-auto/dist/index.js</string>
+  </array>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>ExitTimeOut</key>
+  <integer>300</integer>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/mcp-claude-auto.log</string>
+
+  <key>StandardErrorPath</key>
+  <string>/tmp/mcp-claude-auto.log</string>
+</dict>
+</plist>
